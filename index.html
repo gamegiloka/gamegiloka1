@@ -3,352 +3,294 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AR Shooter - أسلحة حقيقية وجيروسكوب</title>
+  <title>AR Shooter - حرب الشوارع</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg: #070b14; --card: rgba(15, 23, 42, 0.92); --cyan: #06b6d4;
-      --gold: #f59e0b; --danger: #ef4444; --ok: #10b981; --ads: 0.09s; --glow: rgba(245,158,11,0.65);
+      --gold: #f59e0b; --danger: #ef4444; --ok: #10b981;
+      --blue-team: #2563eb; --red-team: #dc2626;
+      --ads: 0.08s; --glow: rgba(6,182,212,0.55); --laser: rgba(239,68,68,0.9);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
     body { background: radial-gradient(circle at top, #132544, var(--bg)); color: #f8fafc; width: 100vw; height: 100vh; overflow: hidden; }
     .screen { display: none; width: 100%; height: 100%; position: relative; flex-direction: column; }
     .screen.active { display: flex; }
-    .top { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: rgba(7,11,20,0.92); border-bottom: 1px solid rgba(6,182,212,0.35); z-index: 20; gap: 8px; flex-wrap: wrap; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: rgba(7,11,20,0.92); border-bottom: 1px solid rgba(6,182,212,0.35); z-index: 20; gap: 8px; flex-wrap: wrap; }
     .btn { border: none; border-radius: 10px; padding: 8px 14px; font-weight: bold; cursor: pointer; color: #fff; background: #1e293b; font-size: 13px; }
     .btn-ok { background: linear-gradient(135deg, #16a34a, #15803d); }
     .btn-cyan { background: linear-gradient(135deg, #0ea5e9, #1d4ed8); }
     .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; }
-    .pill { background: rgba(245,158,11,0.15); border: 1px solid var(--gold); padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 13px; }
-    .center-box { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 860px; }
+    .pill { background: rgba(245,158,11,0.15); border: 1px solid var(--gold); padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 12px; }
+    .center-box { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 14px 18px; text-align: center; overflow-y: auto; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 900px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; max-width: 800px; }
     .card { background: var(--card); border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 14px; cursor: pointer; }
     .card.active { border-color: var(--ok); background: rgba(16,185,129,0.16); }
-    .lobby-grid { flex: 1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; padding: 14px 20px; align-items: stretch; }
+    .lobby-grid { flex: 1; display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; padding: 14px 18px; overflow-y: auto; }
     .avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid var(--cyan); background: #1e293b; display: flex; align-items: center; justify-content: center; font-weight: bold; }
 
-    /* صورة السلاح الحقيقي */
-    .weapon-art {
-      width: 240px; height: 96px; object-fit: contain;
-      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.75));
-      transition: transform 0.06s ease-out, filter 0.15s ease;
-    }
-    .weapon-art.mini { width: 110px; height: 44px; }
-    .gun-rig {
-      position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
-      z-index: 6; pointer-events: none; transition: transform 0.07s ease-out;
-    }
-    .gun-rig .weapon-art { width: min(360px, 64vw); height: min(145px, 26vh); }
-    .gun-rig.recoil { transform: translateX(-50%) translateY(18px) rotate(-2deg) scale(1.04); }
+    .weapon-art { width: 240px; height: 96px; object-fit: contain; transition: transform 0.06s, filter 0.15s; }
+    .weapon-art.mini { width: 88px; height: 34px; }
+    .gun-rig { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; transition: transform 0.07s ease-out; }
+    .gun-rig .weapon-art { width: min(360px, 66vw); height: min(145px, 25vh); }
+    .gun-rig.recoil { transform: translateX(-50%) translateY(16px) rotate(-1.5deg) scale(1.03); }
+    .muzzle { position: absolute; right: 4%; top: 34%; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #fbbf24 45%, transparent 75%); opacity: 0; pointer-events: none; transition: opacity 0.04s; }
+    .muzzle.on { opacity: 1; }
 
-    /* الكاميرا وطبقة الجيروسكوب */
+    .mode-card { border-radius: 14px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; cursor: pointer; border: 2px solid #fff2; min-height: 170px; }
+    .mode-solo { background: linear-gradient(180deg, #ea580c, #7c2d12); }
+    .mode-ffa { background: linear-gradient(180deg, #fb7185, #334155); }
+    .mode-teams { background: linear-gradient(180deg, #4f46e5, #1e1b4b); }
+
+    .team-box { background: rgba(15, 23, 42, 0.85); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 4px solid var(--blue-team); }
+    .team-box.red { border-top-color: var(--red-team); }
+    .seat { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.06); padding: 7px 10px; border-radius: 8px; font-size: 13px; }
+    .bundle-preview { width: 100%; height: 115px; object-fit: cover; border-radius: 10px; background: #0f172a; margin-bottom: 8px; border: 1px solid #fff2; }
+    .room-list { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 18px 6px; }
+
     #cam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; background: #070b14; }
-    .gyro-world {
-      position: absolute; inset: -18%; width: 136%; height: 136%;
-      z-index: 2; transform: translate3d(0px, 0px, 0px); will-change: transform;
-    }
+    .gyro-world { position: absolute; inset: -15%; width: 130%; height: 130%; z-index: 2; transform: translate3d(0px, 0px, 0px); will-change: transform; }
+    .laser-beam { position: absolute; left: 50%; bottom: 18%; width: 2px; height: 32%; transform: translateX(-50%) rotate(-4deg); transform-origin: bottom center; background: linear-gradient(to top, var(--laser), transparent); z-index: 5; pointer-events: none; box-shadow: 0 0 8px var(--laser); }
     .cross { position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; transform: translate(-50%,-50%); border: 2px solid #fff8; border-radius: 50%; pointer-events: none; z-index: 7; }
-    .scope8 { opacity: 0; transform: scale(1.3); pointer-events: none; position: absolute; inset: 0; z-index: 9; transition: var(--ads); background: radial-gradient(circle, transparent 140px, rgba(0,0,0,0.92) 142px); }
+    .hitmarker { position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; transform: translate(-50%,-50%) rotate(45deg) scale(0.7); opacity: 0; pointer-events: none; z-index: 10; transition: 0.08s; }
+    .hitmarker::before, .hitmarker::after { content:''; position:absolute; background:#ef4444; }
+    .hitmarker::before { left:15px; top:0; width:4px; height:34px; }
+    .hitmarker::after { top:15px; left:0; width:34px; height:4px; }
+    .hitmarker.on { opacity: 1; transform: translate(-50%,-50%) rotate(45deg) scale(1.1); }
+    .scope8 { opacity: 0; transform: scale(1.25); pointer-events: none; position: absolute; inset: 0; z-index: 9; transition: var(--ads); background: radial-gradient(circle, transparent 135px, rgba(0,0,0,0.92) 137px); }
     .scope8.on { opacity: 1; transform: scale(1); }
-    .rdot { opacity: 0; pointer-events: none; position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; transform: translate(-50%,-50%); border: 2px solid #ef4444; border-radius: 50%; z-index: 9; }
+    .rdot { opacity: 0; pointer-events: none; position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; transform: translate(-50%,-50%); border: 2px solid #ef4444; border-radius: 50%; z-index: 9; }
     .rdot.on { opacity: 1; }
-
-    .hud-controls { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
-    .hud-controls button { pointer-events: auto; }
-    .fire { position: absolute; bottom: 24px; right: 26px; width: 80px; height: 80px; border-radius: 50%; border: 2px solid #fff; background: rgba(239,68,68,0.9); color: #fff; font-weight: bold; }
-    .ads-btn { position: absolute; bottom: 28px; left: 26px; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff; background: rgba(6,182,212,0.9); color: #fff; font-weight: bold; font-size: 12px; }
-    .gyro-btn { position: absolute; bottom: 32px; left: 108px; padding: 10px 14px; border-radius: 14px; border: 1px solid #fff6; background: rgba(15,23,42,0.85); color: #fff; font-weight: bold; font-size: 12px; }
+    .hud { position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+    .hud button, .hud input { pointer-events: auto; }
+    .fire { position: absolute; bottom: 24px; right: 26px; width: 76px; height: 76px; border-radius: 50%; border: 2px solid #fff; background: rgba(239,68,68,0.92); color: #fff; font-weight: bold; }
+    .ads-btn { position: absolute; bottom: 28px; left: 26px; width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff; background: rgba(6,182,212,0.92); color: #fff; font-weight: bold; font-size: 12px; }
+    .reload-btn { position: absolute; bottom: 34px; left: 108px; padding: 10px 14px; border-radius: 12px; border: 1px solid #fff5; background: rgba(15,23,42,0.9); color: #fff; font-weight: bold; font-size: 12px; }
     .drone { position: absolute; width: 68px; height: 42px; cursor: pointer; filter: drop-shadow(0 0 12px var(--glow)); }
-    .gun-picker { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-    .gun-chip { background: rgba(15,23,42,0.88); border: 1px solid #fff3; border-radius: 10px; padding: 6px 10px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; }
-    .gun-chip.active { border-color: var(--cyan); background: rgba(6,182,212,0.22); }
+    .picker-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .chip { background: rgba(15,23,42,0.88); border: 1px solid #fff3; border-radius: 10px; padding: 6px 9px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    .chip.active { border-color: var(--cyan); background: rgba(6,182,212,0.22); }
+    input[type="text"] { padding: 11px; border-radius: 10px; border: 1px solid var(--cyan); background: #0f172a; color: #fff; width: 100%; max-width: 340px; text-align: center; }
   </style>
 </head>
 <body>
 
-  <!-- 1. اللوبي -->
-  <div id="sLobby" class="screen active">
+  <!-- 1. اللغة -->
+  <div id="sLang" class="screen active">
+    <div class="top"><strong>1/6 اللغة / Language</strong><button class="btn btn-ok" onclick="go('sAge')">متابعة</button></div>
+    <div class="center-box">
+      <div class="grid-3">
+        <div class="card active" onclick="setLang('ar',this)">العربية</div>
+        <div class="card" onclick="setLang('en',this)">English</div>
+        <div class="card" onclick="setLang('es',this)">Español</div>
+        <div class="card" onclick="setLang('fr',this)">Français</div>
+        <div class="card" onclick="setLang('tr',this)">Türkçe</div>
+        <div class="card" onclick="setLang('ru',this)">Русский</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. العمر -->
+  <div id="sAge" class="screen">
+    <div class="top"><strong>2/6 العمر والشروط</strong><button class="btn" onclick="go('sLang')">رجوع</button></div>
+    <div class="center-box">
+      <div class="grid-2">
+        <div class="card active" id="age18" onclick="pickAge('18+')">18+</div>
+        <div class="card" id="ageSub" onclick="pickAge('under18')">أقل من 18</div>
+      </div>
+      <label><input type="checkbox" id="termsOk" checked /> أوافق على الشروط وسياسة الخصوصية</label>
+      <button class="btn btn-ok" onclick="checkAge()">LET'S GO</button>
+    </div>
+  </div>
+
+  <!-- 3. الأمان -->
+  <div id="sSafe" class="screen">
+    <div class="top"><strong>3/6 ملاحظات الأمان</strong><button class="btn btn-ok" onclick="go('sLogin')">فهمت</button></div>
+    <div class="center-box">
+      <div class="grid-3">
+        <div class="card">📍 ابتعد عن المناطق المحظورة</div>
+        <div class="card">📷 لا تلعب في الظلام</div>
+        <div class="card">✋ لا تلعب أثناء القيادة</div>
+        <div class="card">⚡ أضواء وامضة وحرارة الهاتف</div>
+        <div class="card">🎯 صوّب على الأهداف فقط</div>
+        <div class="card">👥 ابقَ قرب فريقك</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. طريقة الدخول -->
+  <div id="sLogin" class="screen">
+    <div class="top"><strong>4/6 تسجيل الدخول</strong><button class="btn" onclick="go('sSafe')">رجوع</button></div>
+    <div class="center-box">
+      <button class="btn" style="background:#fff;color:#000;width:270px;padding:12px;" onclick="chooseLogin('google')">Continue with Google</button>
+      <button class="btn btn-cyan" style="width:270px;padding:12px;" onclick="chooseLogin('guest')">دخول كضيف (Guest)</button>
+    </div>
+  </div>
+
+  <!-- 5. كتابة الاسم (بعد الدخول - أي لغة) -->
+  <div id="sName" class="screen">
+    <div class="top"><strong>5/6 كتابة الاسم</strong><button class="btn" onclick="go('sLogin')">رجوع</button></div>
+    <div class="center-box">
+      <small id="loginBadge" style="color:var(--cyan);font-weight:bold;">ضيف</small>
+      <input type="text" id="nameIn" dir="auto" maxlength="24" placeholder="اكتب اسمك بأي لغة" />
+      <button class="btn btn-ok" style="width:240px;padding:12px;" onclick="saveName()">متابعة</button>
+    </div>
+  </div>
+
+  <!-- 6. الأذونات -->
+  <div id="sPerm" class="screen">
+    <div class="top"><strong>6/6 الأذونات</strong><button class="btn btn-ok" onclick="openLobby()">دخول اللوبي</button></div>
+    <div class="center-box">
+      <div class="grid-2">
+        <div class="card"><h3>📍 الموقع</h3><p id="locSt">متوقف</p><button class="btn btn-cyan" style="margin-top:8px;" onclick="askLoc()">تفعيل</button></div>
+        <div class="card"><h3>📷 الكاميرا</h3><p id="camSt">متوقف</p><button class="btn btn-cyan" style="margin-top:8px;" onclick="askCam()">تفعيل</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- اللوبي -->
+  <div id="sLobby" class="screen">
     <div class="top">
       <div style="display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="document.getElementById('avFile').click()">
-        <img id="avImg" class="avatar" style="display:none;" />
+        <img id="avImg" class="avatar" style="display:none;" alt="صورة" />
         <div id="avTxt" class="avatar">A</div>
         <input type="file" id="avFile" accept="image/*" hidden onchange="setAvatar(event)" />
         <div style="text-align:right;">
           <div id="pName" style="font-weight:bold;">لاعب</div>
-          <small id="pMeta" style="color:#94a3b8;">Lv.1 • أيام: 1 • Gyro: جاهز</small>
+          <small id="pMeta" style="color:#94a3b8;">Lv.1 • ID: - • أيام: 1</small>
         </div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <button class="btn btn-gold" onclick="go('sStore')">المتجر</button>
+        <button class="btn" onclick="exportSave()">نسخ حفظ</button>
+        <button class="btn" onclick="importSave()">استعادة</button>
         <span class="pill">🪙 <span id="coins">0</span></span>
       </div>
     </div>
-
     <div class="lobby-grid">
-      <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;">
+      <div class="card" style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;">
         <img id="lobbyWeaponImg" class="weapon-art" alt="سلاح" />
         <div id="lobbyWeaponName" style="color:var(--gold);font-weight:bold;">M4A1</div>
-        <div class="gun-picker" id="gunPicker"></div>
+        <div class="picker-row" id="gunPicker"></div>
+        <div class="picker-row" id="variantPicker"></div>
       </div>
       <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:10px;">
-        <button class="btn btn-ok" style="padding:16px;font-size:17px;" onclick="startAR()">🎮 بدء اللعب (AR + Gyro)</button>
-        <button class="btn btn-cyan" onclick="enableGyro(true)">🧭 معايرة وتفعيل الجيروسكوب</button>
-        <small id="gyroStateTxt" style="color:#94a3b8;">الجيروسكوب: بانتظار الحركة أو التفعيل</small>
+        <button class="btn btn-ok" style="padding:16px;font-size:17px;" onclick="renderModes();go('sModes')">🎮 اختيار المود</button>
+        <button class="btn btn-cyan" onclick="enableGyro(true)">🧭 معايرة الجيروسكوب</button>
+        <small style="color:#94a3b8;">الحزمة النشطة: <span id="lobbyBundleTxt">BASE</span></small>
       </div>
     </div>
   </div>
 
-  <!-- 2. المتجر -->
-  <div id="sStore" class="screen">
-    <div class="top">
-      <button class="btn" onclick="go('sLobby')">← اللوبي</button>
-      <strong>المتجر والحزم</strong>
-      <span class="pill">🪙 <span id="sCoins">0</span></span>
+  <!-- اختيار المود -->
+  <div id="sModes" class="screen">
+    <div class="top"><button class="btn" onclick="go('sLobby')">← اللوبي</button><strong id="mTitle">CHOOSE MODE</strong><span></span></div>
+    <div class="center-box">
+      <div class="grid-3">
+        <div class="mode-card mode-solo" onclick="startAR('SOLO')"><div style="font-size:40px;">🛸</div><h3 id="mSolo">SOLO</h3><p id="mSoloD">ضد درون متحركة</p></div>
+        <div class="mode-card mode-ffa" onclick="openTeams('FREE FOR ALL')"><div style="font-size:40px;">⚔️</div><h3 id="mFfa">FREE FOR ALL</h3><p id="mFfaD">10 لاعبين • مقاعد</p></div>
+        <div class="mode-card mode-teams" onclick="openTeams('TEAMS')"><div style="font-size:40px;">🐺</div><h3 id="mTeams">TEAMS</h3><p id="mTeamsD">5 ضد 5</p></div>
+      </div>
     </div>
+  </div>
+
+  <!-- غرفة 10 مقاعد + PeerJS + فهرس PythonAnywhere -->
+  <div id="sTeams" class="screen">
+    <div class="top">
+      <button class="btn" onclick="go('sModes')">← المودات</button>
+      <strong id="roomLbl">غرفة 10 مقاعد</strong>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button class="btn btn-ok" onclick="createPeerRoom()">إنشاء رمز</button>
+        <input type="text" id="roomCodeIn" placeholder="رمز الغرفة" style="width:115px;padding:6px;" />
+        <button class="btn btn-cyan" onclick="joinPeerRoom()">دخول</button>
+        <button class="btn" onclick="fetchPublicRooms()">الغرف العامة</button>
+        <button class="btn" id="micBtn" onclick="toggleMic()">🎙️ تشغيل</button>
+        <button class="btn" id="spkBtn" onclick="toggleSpk()">🔊 سماعة</button>
+      </div>
+    </div>
+    <div style="padding:6px 18px;font-size:12px;color:#94a3b8;" id="peerStatus">الشبكة: غير متصل</div>
+    <div class="room-list" id="publicRoomsList"></div>
+    <div class="lobby-grid">
+      <div class="team-box"><strong>الفريق الأزرق (5)</strong><div id="blueList"></div><button class="btn btn-cyan" style="margin-top:auto;" onclick="seat('blue')">انضمام للأزرق</button></div>
+      <div class="team-box red"><strong>الفريق الأحمر (5)</strong><div id="redList"></div><button class="btn" style="background:#dc2626;margin-top:auto;" onclick="seat('red')">انضمام للأحمر</button></div>
+    </div>
+    <div style="padding:10px;text-align:center;"><button class="btn btn-ok" onclick="startAR('TEAMS')">ابدأ المباراة</button></div>
+  </div>
+
+  <!-- المتجر -->
+  <div id="sStore" class="screen">
+    <div class="top"><button class="btn" onclick="go('sLobby')">← اللوبي</button><strong>المتجر والحزم</strong><span class="pill">🪙 <span id="sCoins">0</span></span></div>
     <div class="center-box">
       <div class="grid-3">
         <div class="card">
+          <img class="bundle-preview" src="./assets/bundle1_luxury.jpg" alt="الحزمة الأولى" />
           <h3 style="color:var(--cyan);">الحزمة الأولى ($3.50)</h3>
-          <p style="font-size:12px;margin:6px 0;">6 سكنات لون سلاح كامل ساتان</p>
-          <button class="btn btn-cyan" style="width:100%;" onclick="setTier('tier1','rgba(6,182,212,0.65)')">تفعيل</button>
+          <button class="btn btn-cyan" style="width:100%;margin-top:8px;" onclick="buyBundle('tier1')">شراء وتطبيق تلقائي</button>
         </div>
         <div class="card">
+          <img class="bundle-preview" src="./assets/bundle2_chameleon.jpg" alt="الحزمة الثانية" />
           <h3 style="color:var(--gold);">الحزمة الثانية ($7.00)</h3>
-          <p style="font-size:12px;margin:6px 0;">6 سكنات بدمج متلون</p>
-          <button class="btn btn-gold" style="width:100%;" onclick="setTier('tier2','rgba(245,158,11,0.85)')">تفعيل</button>
+          <button class="btn btn-gold" style="width:100%;margin-top:8px;" onclick="buyBundle('tier2')">شراء وتطبيق تلقائي</button>
         </div>
         <div class="card">
+          <img class="bundle-preview" src="./assets/bundle3_mythic.jpg" alt="الحزمة الثالثة" />
           <h3 style="color:#ef4444;">الحزمة الثالثة ($15.00)</h3>
-          <p style="font-size:12px;margin:6px 0;">الدمار الأسطوري الخارق</p>
-          <button class="btn" style="background:#dc2626;width:100%;" onclick="setTier('tier3','rgba(239,68,68,0.92)')">تفعيل</button>
+          <button class="btn" style="background:#dc2626;width:100%;margin-top:8px;" onclick="buyBundle('tier3')">شراء وتطبيق تلقائي</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 3. شاشة اللعب AR -->
+  <!-- اللعب AR -->
   <div id="sGame" class="screen">
     <video id="cam" autoplay playsinline muted></video>
     <div class="gyro-world" id="gyroWorld"></div>
+    <div class="laser-beam" id="laserBeam"></div>
     <div class="scope8" id="scope8"></div>
     <div class="rdot" id="rdot"></div>
     <div class="cross" id="cross"></div>
-
+    <div class="hitmarker" id="hitmarker"></div>
     <div class="gun-rig" id="gunRig">
+      <div class="muzzle" id="muzzle"></div>
       <img id="gameWeaponImg" class="weapon-art" alt="السلاح" />
     </div>
-
-    <div class="hud-controls">
+    <div class="hud">
       <div class="top">
         <span class="pill" id="hudScore">النقاط: 0</span>
         <span class="pill" id="hudAmmo">30 / 30</span>
+        <button class="btn" onclick="enableGyro(true)">Recenter</button>
         <button class="btn" style="background:var(--danger);" onclick="exitAR()">خروج</button>
       </div>
-      <button class="gyro-btn" id="gyroBtn" onclick="enableGyro(true)">🧭 GYRO: ON</button>
       <button class="ads-btn" id="adsBtn" onclick="toggleADS()">RED DOT</button>
+      <button class="reload-btn" id="reloadBtn" onclick="startReload()">RELOAD</button>
       <button class="fire" id="fireBtn">FIRE</button>
     </div>
   </div>
 
   <script>
-    // تعريف الأسلحة الحقيقية: يقرأ ./assets/weapons/<id>.png أولاً، وإذا لم توجد يولّد رسم SVG احترافي للسلاح
-    const weapons = [
-      { id:'m4a1',   name:'M4A1',         ammo:30, rate:115, sniper:false, pitch:1.0,  color:'#cbd5e1' },
-      { id:'ak47',   name:'AK-47',        ammo:30, rate:130, sniper:false, pitch:0.82, color:'#b45309' },
-      { id:'awm',    name:'AWM (8x)',     ammo:5,  rate:620, sniper:true,  pitch:0.55, color:'#334155' },
-      { id:'m870',   name:'M870',         ammo:8,  rate:480, sniper:false, pitch:0.65, color:'#475569' },
-      { id:'mp5',    name:'MP5',          ammo:35, rate:95,  sniper:false, pitch:1.25, color:'#64748b' },
-      { id:'deagle', name:'Desert Eagle', ammo:7,  rate:210, sniper:false, pitch:0.72, color:'#d4af37' }
-    ];
+    // اختياري: ضع رابط PythonAnywhere هنا لفهرس الغرف والنتائج فقط (اتركه فارغاً للعمل المحلي)
+    const BACKEND_API = '';
 
-    const tierColors = {
-      base:  { m4a1:'#cbd5e1', ak47:'#9a3412', awm:'#334155', m870:'#475569', mp5:'#64748b', deagle:'#94a3b8' },
-      tier1: { m4a1:'#f1f5f9', ak47:'#7f1d1d', awm:'#7dd3fc', m870:'#27272a', mp5:'#c4b5fd', deagle:'#fda4af' },
-      tier2: { m4a1:'#ef4444', ak47:'#22c55e', awm:'#a855f7', m870:'#f97316', mp5:'#06b6d4', deagle:'#facc15' },
-      tier3: { m4a1:'#ff4500', ak47:'#8b5cf6', awm:'#10b981', m870:'#dc2626', mp5:'#38bdf8', deagle:'#fbbf24' }
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const i18n = {
+      ar: { title:'اختيار المود', solo:'سولو (SOLO)', soloD:'ضد درون متحركة', ffa:'الكل ضد الكل', ffaD:'10 لاعبين • مقاعد', teams:'الفرق (TEAMS)', teamsD:'5 ضد 5' },
+      en: { title:'CHOOSE MODE', solo:'SOLO', soloD:'Vs moving drones', ffa:'FREE FOR ALL', ffaD:'10 players • seats', teams:'TEAMS', teamsD:'5 vs 5' },
+      es: { title:'ELEGIR MODO', solo:'SOLO', soloD:'Contra drones', ffa:'TODOS CONTRA TODOS', ffaD:'10 jugadores', teams:'EQUIPOS', teamsD:'5 vs 5' },
+      fr: { title:'CHOISIR MODE', solo:'SOLO', soloD:'Contre drones', ffa:'MÊLÉE GÉNÉRALE', ffaD:'10 joueurs', teams:'ÉQUIPES', teamsD:'5 vs 5' },
+      tr: { title:'MOD SEÇ', solo:'SOLO', soloD:'Dronlara karşı', ffa:'HERKES TEK', ffaD:'10 oyuncu', teams:'TAKIMLAR', teamsD:'5 vs 5' },
+      ru: { title:'ВЫБОР РЕЖИМА', solo:'СОЛО', soloD:'Против дронов', ffa:'КАЖДЫЙ ЗА СЕБЯ', ffaD:'10 игроков', teams:'КОМАНДЫ', teamsD:'5 на 5' }
     };
-
-    function weaponSvgDataUri(w, tint) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 140">
-        <rect x="45" y="54" width="235" height="22" rx="4" fill="${tint}" stroke="#0f172a" stroke-width="3"/>
-        <rect x="275" y="60" width="110" height="9" fill="#1e293b"/>
-        <rect x="155" y="37" width="76" height="16" rx="3" fill="#0f172a"/>
-        <circle cx="193" cy="45" r="5" fill="#ef4444"/>
-        <polygon points="45,54 10,46 10,92 65,76" fill="#1e293b"/>
-        <polygon points="210,76 232,76 222,118 196,114" fill="#0f172a"/>
-        ${w.sniper ? '<rect x="145" y="25" width="125" height="12" rx="5" fill="#0f172a"/><circle cx="205" cy="31" r="6" fill="#38bdf8"/>' : ''}
-      </svg>`;
-      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-    }
-
-    function applyWeaponArt(imgEl, weapon, tier) {
-      const tint = (tierColors[tier] || tierColors.base)[weapon.id] || weapon.color;
-      const localPath = `./assets/weapons/${weapon.id}.png`;
-      imgEl.onerror = () => {
-        imgEl.onerror = null;
-        imgEl.src = weaponSvgDataUri(weapon, tint);
-      };
-      imgEl.src = localPath;
-      imgEl.style.filter = `drop-shadow(0 0 12px ${tint}88)`;
-    }
-
-    let state = { tier:'base', gun:weapons[0], coins:0, created:Date.now(), avatar:null };
-    let ammo = state.gun.ammo, score = 0, ads = false, lastShot = 0, fireTimer = null, camStream = null, audioCtx = null;
-
-    // الجيروسكوب + تنعيم الحركة
-    let gyroEnabled = true, baseGamma = null, baseBeta = null, targetX = 0, targetY = 0, curX = 0, curY = 0;
-
-    function go(id) {
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-    }
-
-    function renderLobby() {
-      const days = Math.max(1, Math.floor((Date.now() - state.created) / 86400000) + 1);
-      pMeta.textContent = `Lv.1 • أيام: ${days} • الحزمة: ${state.tier.toUpperCase()}`;
-      coins.textContent = sCoins.textContent = state.coins;
-      lobbyWeaponName.textContent = state.gun.name;
-      applyWeaponArt(lobbyWeaponImg, state.gun, state.tier);
-      applyWeaponArt(gameWeaponImg, state.gun, state.tier);
-
-      gunPicker.innerHTML = '';
-      weapons.forEach(w => {
-        const chip = document.createElement('div');
-        chip.className = 'gun-chip' + (w.id === state.gun.id ? ' active' : '');
-        const thumb = document.createElement('img');
-        thumb.className = 'weapon-art mini';
-        applyWeaponArt(thumb, w, state.tier);
-        chip.appendChild(thumb);
-        chip.appendChild(document.createTextNode(w.name));
-        chip.onclick = () => { state.gun = w; ammo = w.ammo; renderLobby(); };
-        gunPicker.appendChild(chip);
-      });
-    }
-
-    function setTier(tier, glow) {
-      state.tier = tier;
-      document.documentElement.style.setProperty('--glow', glow);
-      renderLobby();
-      go('sLobby');
-    }
-
-    function setAvatar(e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { state.avatar = r.result; avImg.src = r.result; avImg.style.display = 'block'; avTxt.style.display = 'none'; };
-      r.readAsDataURL(f);
-    }
-
-    function handleOrientation(ev) {
-      if (!gyroEnabled || ev.gamma === null || ev.beta === null) return;
-      if (baseGamma === null) { baseGamma = ev.gamma; baseBeta = ev.beta; }
-      const dx = Math.max(-45, Math.min(45, ev.gamma - baseGamma));
-      const dy = Math.max(-35, Math.min(35, ev.beta - baseBeta));
-      targetX = -dx * 3.4;
-      targetY = -dy * 3.0;
-      gyroStateTxt.textContent = `الجيروسكوب نشط (${Math.round(dx)}°, ${Math.round(dy)}°)`;
-    }
-
-    async function enableGyro(recalibrate = false) {
-      if (recalibrate) { baseGamma = null; baseBeta = null; }
-      gyroEnabled = true;
-      gyroBtn.textContent = '🧭 GYRO: ON';
-      try {
-        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-          const res = await DeviceOrientationEvent.requestPermission();
-          if (res !== 'granted') return alert('تم رفض إذن الجيروسكوب');
-        }
-        window.removeEventListener('deviceorientation', handleOrientation);
-        window.addEventListener('deviceorientation', handleOrientation);
-      } catch {}
-    }
-
-    function gyroLoop() {
-      curX += (targetX - curX) * 0.16;
-      curY += (targetY - curY) * 0.16;
-      gyroWorld.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0px)`;
-      gunRig.style.transform = `translateX(calc(-50% + ${(curX * -0.14).toFixed(1)}px)) translateY(${(curY * -0.08).toFixed(1)}px)`;
-      requestAnimationFrame(gyroLoop);
-    }
-    gyroLoop();
-
-    function playShot() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = state.tier === 'tier3' ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(165 * state.gun.pitch, now);
-      osc.frequency.exponentialRampToValueAtTime(38, now + 0.12);
-      gain.gain.setValueAtTime(0.42, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.connect(gain); gain.connect(audioCtx.destination);
-      osc.start(now); osc.stop(now + 0.15);
-    }
-
-    function toggleADS() {
-      ads = !ads;
-      scope8.classList.toggle('on', ads && state.gun.sniper);
-      rdot.classList.toggle('on', ads && !state.gun.sniper);
-      cross.style.opacity = ads ? '0' : '1';
-    }
-
-    function shot() {
-      const now = Date.now();
-      if (now - lastShot < state.gun.rate) return;
-      if (ammo <= 0) { ammo = state.gun.ammo; hudAmmo.textContent = `${ammo}/${state.gun.ammo}`; return; }
-      lastShot = now; ammo--;
-      hudAmmo.textContent = `${ammo}/${state.gun.ammo}`;
-      playShot();
-      gunRig.classList.add('recoil');
-      setTimeout(() => gunRig.classList.remove('recoil'), 70);
-    }
-
-    fireBtn.addEventListener('pointerdown', () => {
-      shot();
-      if (!state.gun.sniper) fireTimer = setInterval(shot, state.gun.rate);
-    });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => fireBtn.addEventListener(e, () => clearInterval(fireTimer)));
-
-    function spawnDrone() {
-      gyroWorld.innerHTML = '';
-      const d = document.createElement('img');
-      d.className = 'drone';
-      d.alt = 'Drone';
-      d.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 70"><rect x="38" y="25" width="44" height="20" rx="8" fill="#1e293b" stroke="#ef4444" stroke-width="3"/><circle cx="60" cy="35" r="5" fill="#ef4444"/><line x1="12" y1="20" x2="108" y2="20" stroke="#94a3b8" stroke-width="4"/></svg>`);
-      d.style.top = (25 + Math.random() * 40) + '%';
-      d.style.left = (22 + Math.random() * 55) + '%';
-      d.onclick = () => { score += 100; hudScore.textContent = 'النقاط: ' + score; spawnDrone(); };
-      gyroWorld.appendChild(d);
-    }
-
-    async function startAR() {
-      ammo = state.gun.ammo; score = 0; ads = false;
-      scope8.classList.remove('on'); rdot.classList.remove('on');
-      adsBtn.textContent = state.gun.sniper ? '8x' : 'RED DOT';
-      applyWeaponArt(gameWeaponImg, state.gun, state.tier);
-      hudAmmo.textContent = `${ammo}/${state.gun.ammo}`;
-      hudScore.textContent = 'النقاط: 0';
-      go('sGame');
-      enableGyro(true);
-      try {
-        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        cam.srcObject = camStream;
-      } catch {}
-      spawnDrone();
-    }
-
-    function exitAR() {
-      clearInterval(fireTimer);
-      camStream?.getTracks().forEach(t => t.stop());
-      go('sLobby');
-    }
-
-    renderLobby();
-    window.addEventListener('deviceorientation', handleOrientation);
-  </script>
-</body>
-</html>
+    const weapons = [
+      { id:'m4a1', name:'M4A1', ammo:30, rate:115, reloadMs:1300, sniper:false },
+      { id:'ak47', name:'AK-47', ammo:30, rate:130, reloadMs:1450, sniper:false },
+      { id:'awm', name:'AWM (8x)', ammo:5, rate:620, reloadMs:1900, sniper:true },
+      { id:'m870', name:'M870', ammo:8, rate:480, reloadMs:1650, sniper:false },
+      { id:'mp5', name:'MP5', ammo:35, rate:95, reloadMs:1150, sniper:false },
+      { id:'deagle', name:'Desert Eagle', ammo:7, rate:210, reloadMs:1100, sniper:false }
+    ];
+    const variants = [
+      { id:'base', tier:'base', label:'أساسي', filter:'none', glow:
