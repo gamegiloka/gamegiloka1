@@ -73,6 +73,9 @@
     .chip { background: rgba(15,23,42,0.88); border: 1px solid #fff3; border-radius: 10px; padding: 6px 9px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; }
     .chip.active { border-color: var(--cyan); background: rgba(6,182,212,0.22); }
     input[type="text"] { padding: 11px; border-radius: 10px; border: 1px solid var(--cyan); background: #0f172a; color: #fff; width: 100%; max-width: 340px; text-align: center; }
+    @media (max-width: 700px) {
+      .grid-3, .lobby-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -129,7 +132,7 @@
     </div>
   </div>
 
-  <!-- 5. كتابة الاسم (بعد الدخول - أي لغة) -->
+  <!-- 5. كتابة الاسم -->
   <div id="sName" class="screen">
     <div class="top"><strong>5/6 كتابة الاسم</strong><button class="btn" onclick="go('sLogin')">رجوع</button></div>
     <div class="center-box">
@@ -177,120 +180,4 @@
         <div class="picker-row" id="variantPicker"></div>
       </div>
       <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:10px;">
-        <button class="btn btn-ok" style="padding:16px;font-size:17px;" onclick="renderModes();go('sModes')">🎮 اختيار المود</button>
-        <button class="btn btn-cyan" onclick="enableGyro(true)">🧭 معايرة الجيروسكوب</button>
-        <small style="color:#94a3b8;">الحزمة النشطة: <span id="lobbyBundleTxt">BASE</span></small>
-      </div>
-    </div>
-  </div>
-
-  <!-- اختيار المود -->
-  <div id="sModes" class="screen">
-    <div class="top"><button class="btn" onclick="go('sLobby')">← اللوبي</button><strong id="mTitle">CHOOSE MODE</strong><span></span></div>
-    <div class="center-box">
-      <div class="grid-3">
-        <div class="mode-card mode-solo" onclick="startAR('SOLO')"><div style="font-size:40px;">🛸</div><h3 id="mSolo">SOLO</h3><p id="mSoloD">ضد درون متحركة</p></div>
-        <div class="mode-card mode-ffa" onclick="openTeams('FREE FOR ALL')"><div style="font-size:40px;">⚔️</div><h3 id="mFfa">FREE FOR ALL</h3><p id="mFfaD">10 لاعبين • مقاعد</p></div>
-        <div class="mode-card mode-teams" onclick="openTeams('TEAMS')"><div style="font-size:40px;">🐺</div><h3 id="mTeams">TEAMS</h3><p id="mTeamsD">5 ضد 5</p></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- غرفة 10 مقاعد + PeerJS + فهرس PythonAnywhere -->
-  <div id="sTeams" class="screen">
-    <div class="top">
-      <button class="btn" onclick="go('sModes')">← المودات</button>
-      <strong id="roomLbl">غرفة 10 مقاعد</strong>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-        <button class="btn btn-ok" onclick="createPeerRoom()">إنشاء رمز</button>
-        <input type="text" id="roomCodeIn" placeholder="رمز الغرفة" style="width:115px;padding:6px;" />
-        <button class="btn btn-cyan" onclick="joinPeerRoom()">دخول</button>
-        <button class="btn" onclick="fetchPublicRooms()">الغرف العامة</button>
-        <button class="btn" id="micBtn" onclick="toggleMic()">🎙️ تشغيل</button>
-        <button class="btn" id="spkBtn" onclick="toggleSpk()">🔊 سماعة</button>
-      </div>
-    </div>
-    <div style="padding:6px 18px;font-size:12px;color:#94a3b8;" id="peerStatus">الشبكة: غير متصل</div>
-    <div class="room-list" id="publicRoomsList"></div>
-    <div class="lobby-grid">
-      <div class="team-box"><strong>الفريق الأزرق (5)</strong><div id="blueList"></div><button class="btn btn-cyan" style="margin-top:auto;" onclick="seat('blue')">انضمام للأزرق</button></div>
-      <div class="team-box red"><strong>الفريق الأحمر (5)</strong><div id="redList"></div><button class="btn" style="background:#dc2626;margin-top:auto;" onclick="seat('red')">انضمام للأحمر</button></div>
-    </div>
-    <div style="padding:10px;text-align:center;"><button class="btn btn-ok" onclick="startAR('TEAMS')">ابدأ المباراة</button></div>
-  </div>
-
-  <!-- المتجر -->
-  <div id="sStore" class="screen">
-    <div class="top"><button class="btn" onclick="go('sLobby')">← اللوبي</button><strong>المتجر والحزم</strong><span class="pill">🪙 <span id="sCoins">0</span></span></div>
-    <div class="center-box">
-      <div class="grid-3">
-        <div class="card">
-          <img class="bundle-preview" src="./assets/bundle1_luxury.jpg" alt="الحزمة الأولى" />
-          <h3 style="color:var(--cyan);">الحزمة الأولى ($3.50)</h3>
-          <button class="btn btn-cyan" style="width:100%;margin-top:8px;" onclick="buyBundle('tier1')">شراء وتطبيق تلقائي</button>
-        </div>
-        <div class="card">
-          <img class="bundle-preview" src="./assets/bundle2_chameleon.jpg" alt="الحزمة الثانية" />
-          <h3 style="color:var(--gold);">الحزمة الثانية ($7.00)</h3>
-          <button class="btn btn-gold" style="width:100%;margin-top:8px;" onclick="buyBundle('tier2')">شراء وتطبيق تلقائي</button>
-        </div>
-        <div class="card">
-          <img class="bundle-preview" src="./assets/bundle3_mythic.jpg" alt="الحزمة الثالثة" />
-          <h3 style="color:#ef4444;">الحزمة الثالثة ($15.00)</h3>
-          <button class="btn" style="background:#dc2626;width:100%;margin-top:8px;" onclick="buyBundle('tier3')">شراء وتطبيق تلقائي</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- اللعب AR -->
-  <div id="sGame" class="screen">
-    <video id="cam" autoplay playsinline muted></video>
-    <div class="gyro-world" id="gyroWorld"></div>
-    <div class="laser-beam" id="laserBeam"></div>
-    <div class="scope8" id="scope8"></div>
-    <div class="rdot" id="rdot"></div>
-    <div class="cross" id="cross"></div>
-    <div class="hitmarker" id="hitmarker"></div>
-    <div class="gun-rig" id="gunRig">
-      <div class="muzzle" id="muzzle"></div>
-      <img id="gameWeaponImg" class="weapon-art" alt="السلاح" />
-    </div>
-    <div class="hud">
-      <div class="top">
-        <span class="pill" id="hudScore">النقاط: 0</span>
-        <span class="pill" id="hudAmmo">30 / 30</span>
-        <button class="btn" onclick="enableGyro(true)">Recenter</button>
-        <button class="btn" style="background:var(--danger);" onclick="exitAR()">خروج</button>
-      </div>
-      <button class="ads-btn" id="adsBtn" onclick="toggleADS()">RED DOT</button>
-      <button class="reload-btn" id="reloadBtn" onclick="startReload()">RELOAD</button>
-      <button class="fire" id="fireBtn">FIRE</button>
-    </div>
-  </div>
-
-  <script>
-    // اختياري: ضع رابط PythonAnywhere هنا لفهرس الغرف والنتائج فقط (اتركه فارغاً للعمل المحلي)
-    const BACKEND_API = '';
-
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
-
-    const i18n = {
-      ar: { title:'اختيار المود', solo:'سولو (SOLO)', soloD:'ضد درون متحركة', ffa:'الكل ضد الكل', ffaD:'10 لاعبين • مقاعد', teams:'الفرق (TEAMS)', teamsD:'5 ضد 5' },
-      en: { title:'CHOOSE MODE', solo:'SOLO', soloD:'Vs moving drones', ffa:'FREE FOR ALL', ffaD:'10 players • seats', teams:'TEAMS', teamsD:'5 vs 5' },
-      es: { title:'ELEGIR MODO', solo:'SOLO', soloD:'Contra drones', ffa:'TODOS CONTRA TODOS', ffaD:'10 jugadores', teams:'EQUIPOS', teamsD:'5 vs 5' },
-      fr: { title:'CHOISIR MODE', solo:'SOLO', soloD:'Contre drones', ffa:'MÊLÉE GÉNÉRALE', ffaD:'10 joueurs', teams:'ÉQUIPES', teamsD:'5 vs 5' },
-      tr: { title:'MOD SEÇ', solo:'SOLO', soloD:'Dronlara karşı', ffa:'HERKES TEK', ffaD:'10 oyuncu', teams:'TAKIMLAR', teamsD:'5 vs 5' },
-      ru: { title:'ВЫБОР РЕЖИМА', solo:'СОЛО', soloD:'Против дронов', ffa:'КАЖДЫЙ ЗА СЕБЯ', ffaD:'10 игроков', teams:'КОМАНДЫ', teamsD:'5 на 5' }
-    };
-    const weapons = [
-      { id:'m4a1', name:'M4A1', ammo:30, rate:115, reloadMs:1300, sniper:false },
-      { id:'ak47', name:'AK-47', ammo:30, rate:130, reloadMs:1450, sniper:false },
-      { id:'awm', name:'AWM (8x)', ammo:5, rate:620, reloadMs:1900, sniper:true },
-      { id:'m870', name:'M870', ammo:8, rate:480, reloadMs:1650, sniper:false },
-      { id:'mp5', name:'MP5', ammo:35, rate:95, reloadMs:1150, sniper:false },
-      { id:'deagle', name:'Desert Eagle', ammo:7, rate:210, reloadMs:1100, sniper:false }
-    ];
-    const variants = [
-      { id:'base', tier:'base', label:'أساسي', filter:'none', glow:
+        <button class="btn btn-ok" style="padding:16px;font-size:17px;" onclick="renderModes();go('sModes')">🎮 اختيار الم
